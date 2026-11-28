@@ -6,11 +6,11 @@ dev_mode:
   model_name: "microsoft/Phi-3-mini-4k-instruct"
   model_type: "causal_lm"
 
-  # 加载参数
+  # 加载参数 - GPU模式已恢复！
   load_in_4bit: false
   load_in_8bit: false
   torch_dtype: "auto"
-  device_map: "auto"
+  device_map: "auto"  # GPU自动分配
   trust_remote_code: true
 
   # 生成参数
@@ -23,7 +23,7 @@ dev_mode:
 
   # 性能优化
   use_cache: true
-  use_flash_attention_2: true  # 如果支持
+  use_flash_attention_2: false  # 暂时禁用  # 如果支持
 
   # 资源限制
   max_memory: "8GB"  # 显存限制
@@ -33,14 +33,14 @@ prod_mode:
   model_name: "Qwen/Qwen2.5-7B-Instruct"
   model_type: "causal_lm"
 
-  # 加载参数（4bit量化）
-  load_in_4bit: true
+  # 加载参数 - GPU模式 + 4bit量化已恢复！
+  load_in_4bit: true  # 4bit量化节省显存
   load_in_8bit: false
   bnb_4bit_compute_dtype: "float16"
   bnb_4bit_quant_type: "nf4"
   bnb_4bit_use_double_quant: true
   torch_dtype: "auto"
-  device_map: "auto"
+  device_map: "auto"  # GPU自动分配
   trust_remote_code: true
 
   # 生成参数
@@ -53,7 +53,7 @@ prod_mode:
 
   # 性能优化
   use_cache: true
-  use_flash_attention_2: true
+  use_flash_attention_2: false  # 暂时禁用
 
   # 资源限制
   max_memory: "13GB"

@@ -78,17 +78,9 @@ class BrainAgentModel:
 
     def _load_model(self):
         """加载模型和分词器"""
-        with Progress(
-            SpinnerColumn(),
-            TextColumn("[progress.description]{task.description}"),
-            console=self.console
-        ) as progress:
-            task = progress.add_task(
-                f"[cyan]正在加载模型 {self.model_name} ({self.mode})...",
-                total=None
-            )
+        print(f"Loading model: {self.model_name} ({self.mode})...")
 
-            try:
+        try:
                 # 加载分词器
                 self.tokenizer = AutoTokenizer.from_pretrained(
                     self.model_name,
@@ -108,24 +100,36 @@ class BrainAgentModel:
                     quantization_config = BitsAndBytesConfig(load_in_8bit=True)
 
                 # 加载模型
+                # 准备加载参数
+                load_kwargs = {
+                    "quantization_config": quantization_config,
+                    "device_map": self.model_config.get("device_map", "auto"),
+                    "torch_dtype": self._get_torch_dtype(),
+                    "trust_remote_code": self.model_config.get("trust_remote_code", True),
+                }
+
+                # Flash Attention只在GPU模式下使用
+                if self.model_config.get("device_map") != "cpu" and self.model_config.get("use_flash_attention_2", False):
+                    load_kwargs["use_flash_attention_2"] = True
+
                 self.model = AutoModelForCausalLM.from_pretrained(
                     self.model_name,
-                    quantization_config=quantization_config,
-                    device_map=self.model_config.get("device_map", "auto"),
-                    torch_dtype=self._get_torch_dtype(),
-                    trust_remote_code=self.model_config.get("trust_remote_code", True),
-                    use_flash_attention_2=self.model_config.get("use_flash_attention_2", False)
+                    **load_kwargs
                 )
 
-                progress.update(task, completed=True)
-                self.console.print(f"[green]✓ 模型加载成功！[/green]")
+                print("[OK] Model loaded successfully")
 
-                # 显示模型信息
-                self._print_model_info()
+                # 显示模型信息（简化版，避免编码问题）
+                try:
+                    self._print_model_info()
+                except:
+                    # 如果显示失败，使用简单输出
+                    print(f"Model: {self.model_name}")
+                    print(f"Mode: {self.mode}")
 
-            except Exception as e:
-                self.console.print(f"[red]✗ 模型加载失败: {e}[/red]")
-                raise
+        except Exception as e:
+            print(f"[ERROR] Model loading failed: {e}")
+            raise
 
     def _get_torch_dtype(self):
         """获取torch数据类型"""
@@ -141,27 +145,21 @@ class BrainAgentModel:
         return "auto"
 
     def _print_model_info(self):
-        """打印模型信息"""
-        from rich.table import Table
-
-        table = Table(title="模型信息")
-        table.add_column("属性", style="cyan")
-        table.add_column("值", style="green")
-
-        table.add_row("模型名称", self.model_name)
-        table.add_row("运行模式", self.mode)
+        """打印模型信息（简化版，避免编码问题）"""
+        print("\n=== Model Info ===")
+        print(f"Model: {self.model_name}")
+        print(f"Mode: {self.mode}")
 
         if torch.cuda.is_available():
             memory_allocated = torch.cuda.memory_allocated() / 1024**3
             memory_reserved = torch.cuda.memory_reserved() / 1024**3
-            table.add_row("显存占用", f"{memory_allocated:.2f} GB")
-            table.add_row("显存预留", f"{memory_reserved:.2f} GB")
+            print(f"GPU Memory: {memory_allocated:.2f} GB allocated")
+            print(f"GPU Memory: {memory_reserved:.2f} GB reserved")
 
         # 计算参数量
         total_params = sum(p.numel() for p in self.model.parameters())
-        table.add_row("参数量", f"{total_params / 1e9:.2f}B")
-
-        self.console.print(table)
+        print(f"Parameters: {total_params / 1e9:.2f}B")
+        print("==================\n")
 
     def generate(
         self,
