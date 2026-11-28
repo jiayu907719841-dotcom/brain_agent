@@ -1,0 +1,157 @@
+# 记忆系统配置
+
+# 工作记忆（短期记忆）
+working_memory:
+  # 容量限制（tokens）
+  capacity: 512
+
+  # 更新策略
+  update_strategy: "sliding_window"  # sliding_window, attention_weighted, fifo
+
+  # 注意力机制
+  attention:
+    enable: true
+    num_heads: 8
+
+# 情景记忆（中期记忆）
+episodic_memory:
+  # 向量数据库选择
+  vector_db: "faiss"  # faiss, chromadb, milvus
+
+  # 向量数据库配置
+  faiss:
+    index_type: "IndexFlatIP"  # IndexFlatIP, IndexIVFFlat, IndexHNSW
+    dimension: 1024
+    metric: "cosine"  # cosine, l2, ip
+    nlist: 100  # IVF参数
+
+  chromadb:
+    persist_directory: "./data/vector_store/chroma"
+    collection_name: "episodic_memory"
+    distance_metric: "cosine"
+
+  # 嵌入模型
+  embedding_model: "BAAI/bge-large-zh-v1.5"
+  embedding_dimension: 1024
+
+  # 检索参数
+  retrieval:
+    top_k: 5
+    similarity_threshold: 0.7
+    enable_reranking: false
+    rerank_model: null
+
+  # 存储策略
+  storage:
+    max_entries: 10000
+    auto_cleanup: true
+    cleanup_threshold: 15000
+    importance_decay: 0.95  # 重要性衰减因子
+
+  # 记忆巩固
+  consolidation:
+    enable: true
+    interval_hours: 24
+    keep_important: true
+    importance_threshold: 0.8
+
+# 语义记忆（长期记忆）
+semantic_memory:
+  # 知识图谱
+  knowledge_graph:
+    enable: true
+    backend: "networkx"  # networkx, neo4j
+
+    networkx:
+      graph_type: "DiGraph"  # DiGraph, MultiDiGraph
+      persist_path: "./data/knowledge_graph/kg.gpickle"
+
+    neo4j:
+      uri: "bolt://localhost:7687"
+      user: "neo4j"
+      password: "password"
+      database: "brain_agent"
+
+  # 检索参数
+  retrieval:
+    max_depth: 2  # 图遍历深度
+    max_nodes: 20  # 最多返回节点数
+
+  # 知识更新
+  update:
+    enable_auto_extract: true  # 自动提取三元组
+    confidence_threshold: 0.6
+
+# 记忆整合
+memory_integration:
+  # 多记忆融合策略
+  fusion_strategy: "weighted_sum"  # weighted_sum, attention, rank
+
+  # 权重分配
+  weights:
+    working: 0.4
+    episodic: 0.4
+    semantic: 0.2
+
+  # 冲突解决
+  conflict_resolution: "latest"  # latest, most_confident, vote
+
+# 记忆检索
+retrieval:
+  # 混合检索
+  hybrid_search:
+    enable: true
+    dense_weight: 0.7  # 向量检索权重
+    sparse_weight: 0.3  # 关键词检索权重
+
+  # 查询扩展
+  query_expansion:
+    enable: true
+    method: "synonym"  # synonym, embedding, llm
+    max_expansions: 3
+
+  # 结果过滤
+  filtering:
+    enable_temporal: true  # 时间过滤
+    enable_relevance: true  # 相关性过滤
+    min_relevance_score: 0.5
+
+# 遗忘机制
+forgetting:
+  # 自然遗忘
+  natural_decay:
+    enable: true
+    decay_function: "exponential"  # exponential, linear, power
+    half_life_days: 30
+
+  # 主动遗忘
+  active_forgetting:
+    enable: true
+    criteria: "low_importance"  # low_importance, old_age, low_access
+    threshold: 0.3
+
+# 性能优化
+performance:
+  # 缓存
+  cache:
+    enable: true
+    cache_size: 1000
+    ttl_seconds: 3600
+
+  # 批处理
+  batch_processing:
+    enable: true
+    batch_size: 32
+
+  # 异步处理
+  async_operations:
+    enable: true
+    max_workers: 4
+
+# 持久化
+persistence:
+  auto_save: true
+  save_interval_minutes: 30
+  backup_enabled: true
+  backup_interval_hours: 24
+  max_backups: 7
